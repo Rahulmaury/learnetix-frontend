@@ -1,6 +1,16 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE_URL } from '../config/api';
+import { resetToLogin } from '../navigation/RootNavigation';
+import { showAlert } from './alertService';
+
+type RetriableRequestConfig = {
+  _retry?: boolean;
+  headers?: any;
+  url?: string;
+  method?: string;
+  data?: unknown;
+};
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -27,7 +37,7 @@ apiClient.interceptors.request.use(
 // Response / error logging to aid debugging MCQ/coupon failures
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     try {
       console.error('API Error:', {
         message: error.message,
@@ -39,6 +49,47 @@ apiClient.interceptors.response.use(
     } catch (e) {
       console.error('Error logging API failure:', e);
     }
+
+    const originalRequest = error.config as RetriableRequestConfig | undefined;
+    const status = error.response?.status;
+
+    if (status === 401 && originalRequest && !originalRequest._retry) {
+      originalRequest._retry = true;
+
+      const refreshToken = await AsyncStorage.getItem('refresh_token');
+      if (refreshToken) {
+        try {
+          const refreshResponse = await axios.post(`${API_BASE_URL}token/refresh/`, {
+            refresh: refreshToken,
+          });
+
+          const newAccessToken = refreshResponse.data?.access;
+          const newRefreshToken = refreshResponse.data?.refresh;
+          if (newAccessToken) {
+            await AsyncStorage.setItem('access_token', newAccessToken);
+            if (newRefreshToken) {
+              await AsyncStorage.setItem('refresh_token', newRefreshToken);
+            }
+            originalRequest.headers = {
+              ...(originalRequest.headers || {}),
+              Authorization: `Bearer ${newAccessToken}`,
+            };
+            return apiClient.request(originalRequest as any);
+          }
+        } catch (refreshError) {
+          await AsyncStorage.removeItem('access_token');
+          await AsyncStorage.removeItem('refresh_token');
+          // If refresh fails, force client logout and navigate to Login
+          try {
+            showAlert('Session expired', 'Please sign in again.');
+          } catch {}
+          try {
+            resetToLogin();
+          } catch {}
+        }
+      }
+    }
+
     return Promise.reject(error);
   }
 );

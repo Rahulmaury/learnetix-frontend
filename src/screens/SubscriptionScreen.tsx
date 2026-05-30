@@ -5,11 +5,11 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   ScrollView,
   ActivityIndicator,
   SafeAreaView,
 } from 'react-native';
+import { showAlert } from '../services/alertService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   applyCouponAndActivate,
@@ -75,7 +75,7 @@ export default function SubscriptionScreen({ navigation }: any) {
 
   const handleValidateCoupon = async () => {
     if (!couponCode.trim()) {
-      Alert.alert('Error', 'Please enter a coupon code');
+      showAlert('Error', 'Please enter a coupon code');
       return;
     }
 
@@ -85,10 +85,10 @@ export default function SubscriptionScreen({ navigation }: any) {
       setCouponValidation(validation);
 
       if (!validation.is_valid) {
-        Alert.alert('Invalid Coupon', validation.message);
+        showAlert('Invalid Coupon', validation.message);
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to validate coupon');
+      showAlert('Error', 'Failed to validate coupon');
     } finally {
       setValidationLoading(false);
     }
@@ -96,12 +96,12 @@ export default function SubscriptionScreen({ navigation }: any) {
 
   const handleApplyCoupon = async () => {
     if (!couponCode.trim()) {
-      Alert.alert('Error', 'Please enter a coupon code');
+      showAlert('Error', 'Please enter a coupon code');
       return;
     }
 
     if (!couponValidation?.is_valid) {
-      Alert.alert('Error', 'Please validate the coupon first');
+      showAlert('Error', 'Please validate the coupon first');
       return;
     }
 
@@ -110,22 +110,14 @@ export default function SubscriptionScreen({ navigation }: any) {
       const result = await applyCouponAndActivate(couponCode, selectedPlan.price);
 
       if (result.success) {
-        Alert.alert('Success! 🎉', result.message, [
-          {
-            text: 'Go to Home',
-            onPress: () => {
-              navigation.reset({
-                index: 0,
-                routes: [{ name: 'MainTabs' }],
-              });
-            },
-          },
-        ]);
+        // Use the app's modal alert and then navigate home immediately.
+        showAlert('Success! 🎉', result.message || 'Subscription activated successfully!');
+        navigation.reset({ index: 0, routes: [{ name: 'MainTabs' }] });
       } else {
-        Alert.alert('Failed', result.message);
+        showAlert('Failed', result.message);
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to apply coupon');
+      showAlert('Error', 'Failed to apply coupon');
     } finally {
       setLoading(false);
     }

@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
+import { navigationRef } from './RootNavigation';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { View, Text, StyleSheet, Platform, TouchableOpacity, SafeAreaView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,13 +25,13 @@ import AIChatScreen from '../screens/AIChatScreen';
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
-const TabIcon = ({ 
-  name, 
-  focused, 
-  size 
-}: { 
-  name: string; 
-  focused: boolean; 
+const TabIcon = ({
+  name,
+  focused,
+  size,
+}: {
+  name: string;
+  focused: boolean;
   size: number;
 }) => {
   const iconMap: { [key: string]: string } = {
@@ -60,7 +61,7 @@ const HomeTabs = () => {
         try {
           const val = await AsyncStorage.getItem('is_subscribed');
           setIsSubscribed(val === 'true');
-        } catch (e) {
+        } catch {
           setIsSubscribed(false);
         }
       };
@@ -106,9 +107,9 @@ const HomeTabs = () => {
 
   const dynamicTabBarStyle = {
     ...styles.tabBar,
-    height: 65+insets.bottom,
-    paddingBottom: Math.max(insets.bottom,10),
-    paddingTop:5,
+    height: 65 + insets.bottom,
+    paddingBottom: Math.max(insets.bottom, 10),
+    paddingTop: 5,
   };
 
   return (
@@ -119,7 +120,7 @@ const HomeTabs = () => {
         tabBarActiveTintColor: '#7c3aed',
         tabBarInactiveTintColor: '#94a3b8',
         tabBarLabelStyle: styles.tabBarLabel,
-        tabBarIcon: ({ focused, color, size }) => (
+        tabBarIcon: ({ focused, size }) => (
           <TabIcon name={route.name} focused={focused} size={24} />
         ),
       })}
@@ -127,82 +128,39 @@ const HomeTabs = () => {
       <Tab.Screen
         name="Home"
         component={HomeStackScreen}
-        options={{
-          title: 'Home',
-        }}
+        options={{ title: 'Home' }}
       />
       <Tab.Screen
         name="Video"
         component={VideoScreen}
-        options={{
-          title: 'Videos',
-        }}
+        options={{ title: 'Videos' }}
       />
       <Tab.Screen
         name="MCQ"
         component={MCQScreen}
-        options={{
-          title: 'MCQ',
-        }}
+        options={{ title: 'MCQ' }}
       />
       <Tab.Screen
         name="AI"
         component={AITab}
-        options={{
-          title: 'AI',
-        }}
+        options={{ title: 'AI' }}
       />
       <Tab.Screen
         name="Account"
         component={AccountScreen}
-        options={{
-          title: 'Account',
-        }}
+        options={{ title: 'Account' }}
       />
     </Tab.Navigator>
   );
 };
 
 export default function AppNavigator() {
-  const [isLoading, setIsLoading] = useState(true);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  useEffect(() => {
-    checkLoginStatus();
-  }, []);
-
-  const checkLoginStatus = async () => {
-    try {
-      const token = await AsyncStorage.getItem('access_token');
-      setIsLoggedIn(!!token);
-    } catch (error) {
-      console.error('Error checking login status:', error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <NavigationContainer>
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="Splash" component={SplashScreen} />
-        </Stack.Navigator>
-      </NavigationContainer>
-    );
-  }
-
   return (
-    <NavigationContainer>
-      <Stack.Navigator
-        screenOptions={{ headerShown: false }}
-        initialRouteName={isLoggedIn ? 'MainTabs' : 'Splash'}
-      >
-        {/* Register main tab navigator */}
+    <NavigationContainer ref={navigationRef}>
+      <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="Splash">
         <Stack.Screen name="MainTabs" component={HomeTabs} />
         <Stack.Screen name="VideoPlayer" component={VideoPlayerScreen} />
         <Stack.Screen name="EditProfile" component={EditProfileScreen} />
-
         <Stack.Screen name="Splash" component={SplashScreen} />
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="Register" component={RegisterScreen} />

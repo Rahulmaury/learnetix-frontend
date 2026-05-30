@@ -16,6 +16,8 @@ import {
   View,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { restoreSessionFromRefreshToken } from '../services/authService';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sendAiChatMessage, ChatMessage } from '../services/aiChatService';
 
 interface ChatThread {
@@ -91,14 +93,16 @@ const formatThreadDate = (timestamp: number) => {
   }
 };
 
-export default function AIChatScreen() {
+export default function AIChatScreen({ navigation }: any) {
   const [threads, setThreads] = useState<ChatThread[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [historyVisible, setHistoryVisible] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const scrollViewRef = useRef<ScrollView>(null);
+  const insets = useSafeAreaInsets();
 
   const activeThread = threads.find((thread) => thread.id === activeThreadId) || threads[0] || null;
   const messages = activeThread?.messages || starterMessages;
@@ -176,6 +180,20 @@ export default function AIChatScreen() {
   }, []);
 
   useEffect(() => {
+    const ensureSession = async () => {
+      const access = await AsyncStorage.getItem('access_token');
+      if (!access) {
+        const restored = await restoreSessionFromRefreshToken();
+        if (!restored) {
+          navigation.replace('Login');
+        }
+      }
+    };
+
+    void ensureSession();
+  }, []);
+
+  useEffect(() => {
     if (!hydrated) {
       return;
     }
@@ -202,6 +220,29 @@ export default function AIChatScreen() {
 
     void persistThreads();
   }, [threads, activeThreadId, hydrated]);
+
+  useEffect(() => {
+    const onShow = (e: any) => {
+      const h = e.endCoordinates?.height ?? 0;
+      setKeyboardHeight(h);
+      requestAnimationFrame(() => scrollToBottom());
+    };
+    const onHide = () => {
+      setKeyboardHeight(0);
+      requestAnimationFrame(() => scrollToBottom());
+    };
+
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, onShow);
+    const hideSub = Keyboard.addListener(hideEvent, onHide);
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   const scrollToBottom = () => {
     requestAnimationFrame(() => scrollViewRef.current?.scrollToEnd({ animated: true }));
@@ -257,7 +298,7 @@ export default function AIChatScreen() {
       scrollToBottom();
     } catch (error) {
       console.error('Failed to start a new local AI chat:', error);
-      Alert.alert('AI Chat', 'Could not start a new chat right now.');
+      showAlert('AI Chat', 'Could not start a new chat right now.');
     }
   };
 
@@ -293,7 +334,7 @@ export default function AIChatScreen() {
       updateThread(threadId, [...nextMessages, { role: 'assistant', content: reply.message }]);
     } catch (error: any) {
       const fallback = error?.response?.data?.error || 'Unable to reach the AI service right now.';
-      Alert.alert('AI Chat', fallback);
+      showAlert('AI Chat', fallback);
     } finally {
       setLoading(false);
       scrollToBottom();
@@ -304,8 +345,8 @@ export default function AIChatScreen() {
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView
         style={styles.keyboardWrap}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 80 + insets.bottom}
       >
         <View style={styles.screenBody}>
           <View style={styles.header}>
@@ -315,7 +356,11 @@ export default function AIChatScreen() {
           <ScrollView
             ref={scrollViewRef}
             style={styles.chatArea}
-            contentContainerStyle={styles.chatContent}
+            contentContainerStyle={[
+              styles.chatContent,
+              { paddingBottom: Math.max(24, keyboardHeight + 96) + insets.bottom },
+            ]}
+            keyboardShouldPersistTaps="handled"
             onContentSizeChange={scrollToBottom}
             showsVerticalScrollIndicator={false}
           >
@@ -354,7 +399,7 @@ export default function AIChatScreen() {
             )}
           </ScrollView>
 
-          <View style={styles.bottomActions}>
+          <View style={[styles.bottomActions, { paddingBottom: 4 + insets.bottom }]}>
             <TouchableOpacity onPress={() => setHistoryVisible(true)} style={styles.historyButton}>
               <Text style={styles.historyButtonText}>History</Text>
             </TouchableOpacity>
@@ -363,7 +408,7 @@ export default function AIChatScreen() {
             </TouchableOpacity>
           </View>
 
-          <View style={styles.composer}>
+          <View style={[styles.composer, { paddingBottom: 16 + insets.bottom }]}>
             <TextInput
               value={input}
               onChangeText={setInput}

@@ -6,11 +6,13 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Alert,
   SafeAreaView,
+  Alert,
 } from 'react-native';
+import ModalAlert from '../components/ModalAlert';
 import apiClient from '../services/apiClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { showAlert } from '../services/alertService';
 
 interface MCQ {
   id: number;
@@ -29,6 +31,9 @@ export default function MCQScreen({ navigation }: any) {
   }>({});
   const [submitted, setSubmitted] = useState(false);
   const [score, setScore] = useState(0);
+  const [alertVisible, setAlertVisible] = useState(false);
+  const [alertTitle, setAlertTitle] = useState('');
+  const [alertMessage, setAlertMessage] = useState('');
 
   useEffect(() => {
     loadMCQs();
@@ -58,7 +63,7 @@ export default function MCQScreen({ navigation }: any) {
       setMcqs(normalized);
     } catch (error) {
       console.error('Error loading MCQs:', error);
-      Alert.alert('Error', 'Failed to load MCQs');
+      showAlert('Error', 'Failed to load MCQs');
     } finally {
       setLoading(false);
     }
@@ -91,14 +96,14 @@ export default function MCQScreen({ navigation }: any) {
 
       setScore(correctCount);
       setSubmitted(true);
-
-      Alert.alert(
-        'Quiz Submitted',
-        `You got ${correctCount} out of ${mcqs.length} correct!`
-      );
+      setAlertTitle('Quiz Submitted');
+      setAlertMessage(`You got ${correctCount} out of ${mcqs.length} correct!`);
+      setAlertVisible(true);
     } catch (error) {
       console.error('Error submitting MCQ:', error);
-      Alert.alert('Error', 'Failed to submit quiz');
+      setAlertTitle('Error');
+      setAlertMessage('Failed to submit quiz');
+      setAlertVisible(true);
     }
   };
 
@@ -232,6 +237,7 @@ export default function MCQScreen({ navigation }: any) {
           </>
         )}
       </ScrollView>
+      <ModalAlert visible={alertVisible} title={alertTitle} message={alertMessage} onClose={() => setAlertVisible(false)} />
     </SafeAreaView>
   );
 }

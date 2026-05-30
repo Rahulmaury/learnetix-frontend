@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Alert, Image, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TextInput, Image, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { showAlert } from '../services/alertService';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { requestPasswordReset } from '../services/authService';
@@ -10,24 +11,21 @@ export default function ForgotPasswordScreen({ navigation }: any) {
 
   const handleRequestReset = async () => {
     if (!email) {
-      Alert.alert('Email required', 'Please enter your registered email address.');
+      showAlert('Email required', 'Please enter your registered email address.');
       return;
     }
 
     setLoading(true);
     try {
       const response = await requestPasswordReset(email.trim());
-      Alert.alert(
-        'Reset request submitted',
-        response?.message || 'If your account exists, a reset message has been triggered for that address.'
-      );
+      showAlert('Reset request submitted', response?.message || 'If your account exists, a reset message has been triggered for that address.');
     } catch (error: any) {
       const serverError =
         error.response?.data?.detail ||
         error.response?.data?.error ||
         error.response?.data?.message ||
         'Unable to request password reset right now.';
-      Alert.alert('Request failed', serverError);
+      showAlert('Request failed', serverError);
     } finally {
       setLoading(false);
     }
@@ -35,7 +33,7 @@ export default function ForgotPasswordScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView style={styles.keyboardWrap} behavior={Platform.OS === 'ios' ? 'padding' : 'position'}>
+      <KeyboardAvoidingView style={styles.keyboardWrap} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <KeyboardAwareScrollView
           style={styles.keyboardWrap}
           contentContainerStyle={styles.scrollContent}
@@ -83,12 +81,12 @@ export default function ForgotPasswordScreen({ navigation }: any) {
 
           <View style={styles.divider} />
         </View>
+          <View style={styles.footerContainer}>
+            <TouchableOpacity style={styles.linkBtn} onPress={() => navigation.navigate('Login')}>
+              <Text style={styles.linkText}>Back to login</Text>
+            </TouchableOpacity>
+          </View>
         </KeyboardAwareScrollView>
-        <View style={styles.footerContainer}>
-          <TouchableOpacity style={styles.linkBtn} onPress={() => navigation.navigate('Login')}>
-            <Text style={styles.linkText}>Back to login</Text>
-          </TouchableOpacity>
-        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

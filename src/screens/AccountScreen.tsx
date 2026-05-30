@@ -7,12 +7,13 @@ import {
   TextInput,
   StyleSheet,
   ActivityIndicator,
-  Alert,
   SafeAreaView,
   Switch,
   Linking,
 } from 'react-native';
+import { showAlert } from '../services/alertService';
 import { CommonActions, useFocusEffect } from '@react-navigation/native';
+import ConfirmModal from '../components/ConfirmModal';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 interface UserProfile {
@@ -41,7 +42,7 @@ export default function AccountScreen({ navigation }: any) {
     try {
       await Linking.openURL(`mailto:${supportEmail}?subject=Learnetix%20Support`);
     } catch (error) {
-      Alert.alert('Support', 'Unable to open email app right now.');
+      showAlert('Support', 'Unable to open email app right now.');
     }
   };
 
@@ -49,7 +50,7 @@ export default function AccountScreen({ navigation }: any) {
     try {
       await Linking.openURL(`https://wa.me/${whatsappPhone}?text=Learnetix%20support%20request`);
     } catch (error) {
-      Alert.alert('Support', 'Unable to open WhatsApp right now.');
+      showAlert('Support', 'Unable to open WhatsApp right now.');
     }
   };
 
@@ -105,60 +106,59 @@ export default function AccountScreen({ navigation }: any) {
   };
 
   const handleLogout = async () => {
-    Alert.alert('Logout', 'Are you sure you want to logout?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Logout',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            // Best-effort: push any local profile changes to backend before clearing session
-            try {
-              const first = await AsyncStorage.getItem('user_first_name');
-              const last = await AsyncStorage.getItem('user_last_name');
-              const email = await AsyncStorage.getItem('user_email');
-              if (first || last || email) {
-                await (await import('../services/apiClient')).default.patch('profile/', { first_name: first, last_name: last, email });
-              }
-            } catch (e) {
-              console.warn('Profile sync on logout failed (ignored)', e);
-            }
+    // Open confirm modal now (handled below)
+    setConfirmVisible(true);
+  };
 
-            await Promise.all([
-              AsyncStorage.removeItem('access_token'),
-              AsyncStorage.removeItem('is_logged_in'),
-              AsyncStorage.removeItem('is_subscribed'),
-              AsyncStorage.removeItem('coupon_code'),
-              AsyncStorage.removeItem('coupon_valid_till'),
-              AsyncStorage.removeItem('subscription_end_date'),
-              AsyncStorage.removeItem('subscription_days_left'),
-              AsyncStorage.removeItem('user_email'),
-              AsyncStorage.removeItem('user_name'),
-              AsyncStorage.removeItem('user_id'),
-              AsyncStorage.removeItem('user_first_name'),
-              AsyncStorage.removeItem('user_last_name'),
-            ]);
+  const [confirmVisible, setConfirmVisible] = React.useState(false);
 
-            const rootNavigation = navigation?.getParent?.()?.getParent?.();
-            if (rootNavigation) {
-              rootNavigation.dispatch(
-                CommonActions.reset({
-                  index: 0,
-                  routes: [{ name: 'Login' }],
-                })
-              );
-            } else {
-              navigation?.reset({
-                index: 0,
-                routes: [{ name: 'Login' }],
-              });
-            }
-          } catch (error) {
-            console.error('Logout error:', error);
-          }
-        },
-      },
-    ]);
+  const doLogout = async () => {
+    setConfirmVisible(false);
+    try {
+      try {
+        const first = await AsyncStorage.getItem('user_first_name');
+        const last = await AsyncStorage.getItem('user_last_name');
+        const email = await AsyncStorage.getItem('user_email');
+        if (first || last || email) {
+          await (await import('../services/apiClient')).default.patch('profile/', { first_name: first, last_name: last, email });
+        }
+      } catch (e) {
+        console.warn('Profile sync on logout failed (ignored)', e);
+      }
+
+      await Promise.all([
+        AsyncStorage.removeItem('access_token'),
+        AsyncStorage.removeItem('refresh_token'),
+        AsyncStorage.removeItem('is_logged_in'),
+        AsyncStorage.removeItem('is_subscribed'),
+        AsyncStorage.removeItem('coupon_code'),
+        AsyncStorage.removeItem('coupon_valid_till'),
+        AsyncStorage.removeItem('subscription_end_date'),
+        AsyncStorage.removeItem('subscription_days_left'),
+        AsyncStorage.removeItem('user_email'),
+        AsyncStorage.removeItem('user_name'),
+        AsyncStorage.removeItem('user_id'),
+        AsyncStorage.removeItem('user_first_name'),
+        AsyncStorage.removeItem('user_last_name'),
+      ]);
+
+      const rootNavigation = navigation?.getParent?.()?.getParent?.();
+      if (rootNavigation) {
+        rootNavigation.dispatch(
+          CommonActions.reset({
+            index: 0,
+            routes: [{ name: 'Login' }],
+          })
+        );
+      } else {
+        navigation?.reset({
+          index: 0,
+          routes: [{ name: 'Login' }],
+        });
+      }
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
   };
 
   const handleSubscribe = async () => {
@@ -167,7 +167,7 @@ export default function AccountScreen({ navigation }: any) {
       // Navigate into the Home tab's stack so bottom tabs remain visible
       navigation?.navigate('MainTabs', { screen: 'Home', params: { screen: 'Subscription' } });
     } catch (error) {
-      Alert.alert('Error', 'Failed to process subscription');
+      showAlert('Error', 'Failed to process subscription');
     }
   };
 
@@ -321,6 +321,16 @@ export default function AccountScreen({ navigation }: any) {
         >
           <Text style={styles.logoutButtonText}>🚪 Logout</Text>
         </TouchableOpacity>
+
+        <ConfirmModal
+          visible={confirmVisible}
+          title="Logout"
+          message="Are you sure you want to logout?"
+          onConfirm={doLogout}
+          onCancel={() => setConfirmVisible(false)}
+          confirmLabel="Logout"
+          cancelLabel="Cancel"
+        />
 
         <View style={styles.footer}>
           <Text style={styles.versionText}>Version 1.0.0</Text>

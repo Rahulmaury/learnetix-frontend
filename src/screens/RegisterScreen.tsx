@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, Alert, Image, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TextInput, Image, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { showAlert } from '../services/alertService';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
@@ -17,17 +18,17 @@ export default function RegisterScreen({ navigation }: any) {
 
   const handleRegister = async () => {
     if (!username || !firstName || !lastName || !email || !mobile || !password || !confirmPassword) {
-      Alert.alert("All fields required");
+      showAlert('All fields required', 'Please fill all required fields.');
       return;
     }
 
     if (password !== confirmPassword) {
-      Alert.alert("Passwords do not match");
+      showAlert('Passwords do not match', 'Please ensure both password fields match.');
       return;
     }
 
     if (password.length < MIN_PASSWORD_LENGTH) {
-      Alert.alert('Weak password', `Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
+      showAlert('Weak password', `Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
       return;
     }
 
@@ -47,14 +48,14 @@ export default function RegisterScreen({ navigation }: any) {
         
         const warning = response.data?.warning;
         const message = response.data?.message || 'Registration successful. You can now sign in.';
-        Alert.alert(warning ? 'Account created' : 'Success 🎉', warning ? `${message}\n\n${warning}` : message);
+        showAlert(warning ? 'Account created' : 'Success 🎉', warning ? `${message}\n\n${warning}` : message);
         navigation.navigate('Login');
       } else {
-        Alert.alert("Error", "Registration failed. Please try again.");
+        showAlert('Error', 'Registration failed. Please try again.');
       }
     } catch (error: any) {
-      Alert.alert(
-        "Error",
+      showAlert(
+        'Error',
         error.response?.data?.message || error.response?.data?.detail || 'Server error during registration.'
       );
     }
@@ -62,7 +63,7 @@ export default function RegisterScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView style={styles.keyboardWrap} behavior={Platform.OS === 'ios' ? 'padding' : 'position'}>
+      <KeyboardAvoidingView style={styles.keyboardWrap} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <KeyboardAwareScrollView
           style={styles.keyboardWrap}
           contentContainerStyle={styles.scrollContent}
@@ -183,13 +184,13 @@ export default function RegisterScreen({ navigation }: any) {
           </TouchableOpacity>
         </View>
 
+          <View style={styles.footerContainer}>
+            <Text style={styles.footerText}>Already signed up?</Text>
+            <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+              <Text style={styles.footerLink}>Login here</Text>
+            </TouchableOpacity>
+          </View>
         </KeyboardAwareScrollView>
-        <View style={styles.footerContainer}>
-          <Text style={styles.footerText}>Already signed up?</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-            <Text style={styles.footerLink}>Login here</Text>
-          </TouchableOpacity>
-        </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

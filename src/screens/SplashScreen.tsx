@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { View, Image, Animated } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { clearAuthSession, restoreSessionFromRefreshToken } from '../services/authService';
 
 export default function SplashScreen({ navigation }: any) {
   const scale = new Animated.Value(0.5);
@@ -15,13 +15,12 @@ export default function SplashScreen({ navigation }: any) {
     // ⏳ Check if user is already logged in
     const timeout = setTimeout(async () => {
       try {
-        const token = await AsyncStorage.getItem('access_token');
-        
-        if (token) {
-          // User is already logged in
+        const hasValidSession = await restoreSessionFromRefreshToken();
+
+        if (hasValidSession) {
           navigation.replace('MainTabs');
         } else {
-          // User is not logged in
+          await clearAuthSession();
           navigation.replace('Login');
         }
       } catch {

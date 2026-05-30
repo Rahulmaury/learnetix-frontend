@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, Alert, Image, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { showAlert } from '../services/alertService';
 import { resetPassword } from '../services/authService';
 
 export default function ResetPasswordScreen({ navigation, route }: any) {
@@ -23,24 +24,24 @@ export default function ResetPasswordScreen({ navigation, route }: any) {
 
   const handleResetPassword = async () => {
     if (!uid || !token || !newPassword || !confirmPassword) {
-      Alert.alert('Missing details', 'Please fill uid, token, and both password fields.');
+      showAlert('Missing details', 'Please fill uid, token, and both password fields.');
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      Alert.alert('Password mismatch', 'New password and confirm password must match.');
+      showAlert('Password mismatch', 'New password and confirm password must match.');
       return;
     }
 
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      Alert.alert('Weak password', `New password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
+      showAlert('Weak password', `New password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
       return;
     }
 
     setLoading(true);
     try {
       const response = await resetPassword(uid.trim(), token.trim(), newPassword);
-      Alert.alert('Password updated', response?.message || 'Your password has been updated successfully.');
+      showAlert('Password updated', response?.message || 'Your password has been updated successfully.');
       navigation.navigate('Login');
     } catch (error: any) {
       const serverError =
@@ -48,7 +49,7 @@ export default function ResetPasswordScreen({ navigation, route }: any) {
         error.response?.data?.error ||
         error.response?.data?.message ||
         'Unable to update password right now.';
-      Alert.alert('Reset failed', serverError);
+      showAlert('Reset failed', serverError);
     } finally {
       setLoading(false);
     }

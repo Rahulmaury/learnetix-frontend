@@ -1,5 +1,6 @@
 ﻿import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, Alert, Image, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TextInput, Image, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform } from 'react-native';
+import { showAlert } from '../services/alertService';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
@@ -15,6 +16,7 @@ export default function LoginScreen({ navigation }: any) {
     const clearStaleAuth = async () => {
       await Promise.all([
         AsyncStorage.removeItem('access_token'),
+        AsyncStorage.removeItem('refresh_token'),
         AsyncStorage.removeItem('is_logged_in'),
       ]);
     };
@@ -23,7 +25,7 @@ export default function LoginScreen({ navigation }: any) {
 
   const handleLogin = async () => {
     if (!email || !password) {
-      Alert.alert('Error', 'Please fill all fields');
+      showAlert('Error', 'Please fill all fields');
       return;
     }
 
@@ -32,14 +34,18 @@ export default function LoginScreen({ navigation }: any) {
       const response = await apiClient.post('login/', { username: email, password });
       const data = response.data || {};
       const token = data.access || data.token;
+      const refreshToken = data.refresh;
       const isSubscribed = data.is_subscribed ?? data.user?.is_subscribed ?? data.user?.subscription_active ?? null;
 
       if (!token) {
-        Alert.alert('Login Failed', 'Unable to receive a valid session token from the server.');
+        showAlert('Login Failed', 'Unable to receive a valid session token from the server.');
         return;
       }
 
       await AsyncStorage.setItem('access_token', token);
+      if (refreshToken) {
+        await AsyncStorage.setItem('refresh_token', refreshToken);
+      }
       await AsyncStorage.setItem('is_logged_in', 'true');
       await AsyncStorage.setItem('user_email', data.user?.email || email);
       await AsyncStorage.setItem('user_name', data.user?.username || email.split('@')[0]);
@@ -81,7 +87,7 @@ export default function LoginScreen({ navigation }: any) {
           }
         }
       }
-      Alert.alert('Success', 'Login Successful ✅');
+      showAlert('Success', 'Login Successful ✅');
       navigation.reset({
         index: 0,
         routes: [{ name: 'MainTabs' }],
@@ -92,7 +98,7 @@ export default function LoginScreen({ navigation }: any) {
         error.response?.data?.error ||
         error.response?.data?.message ||
         'Invalid Credentials ❌';
-      Alert.alert('Login Failed', serverError);
+      showAlert('Login Failed', serverError);
     } finally {
       setLoading(false);
     }
@@ -100,7 +106,7 @@ export default function LoginScreen({ navigation }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView style={styles.keyboardWrap} behavior={Platform.OS === 'ios' ? 'padding' : 'position'}>
+      <KeyboardAvoidingView style={styles.keyboardWrap} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <KeyboardAwareScrollView
           style={styles.keyboardWrap}
           contentContainerStyle={styles.scrollContent}
@@ -164,13 +170,15 @@ export default function LoginScreen({ navigation }: any) {
             <Text style={styles.loginBtnText}>{loading ? 'Signing in...' : 'Sign in'}</Text>
           </TouchableOpacity>
 
-        </KeyboardAwareScrollView>
-        <View style={styles.footerContainer}>
-          <Text style={styles.footerText}>New to Learnetix?</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-            <Text style={styles.footerLink}>Create an account</Text>
-          </TouchableOpacity>
         </View>
+
+          <View style={styles.footerContainer}>
+            <Text style={styles.footerText}>New to Learnetix?</Text>
+            <TouchableOpacity onPress={() => navigation.navigate('Register')}>
+              <Text style={styles.footerLink}>Create an account</Text>
+            </TouchableOpacity>
+          </View>
+        </KeyboardAwareScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

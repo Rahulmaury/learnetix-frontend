@@ -6,10 +6,10 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Alert,
   SafeAreaView,
   Image,
 } from 'react-native';
+import { showAlert } from '../services/alertService';
 import { fetchCourses, CourseItem, VideoItem } from '../services/courseService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -64,7 +64,7 @@ export default function VideoScreen({ navigation, route }: any) {
       setVideos(allVideos);
     } catch (error) {
       console.error('Error loading videos:', error);
-      Alert.alert('Error', 'Failed to load videos');
+      showAlert('Error', 'Failed to load videos');
     } finally {
       setLoading(false);
     }

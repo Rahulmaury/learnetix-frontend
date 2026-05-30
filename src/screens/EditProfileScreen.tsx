@@ -6,9 +6,9 @@ import {
   TouchableOpacity,
   StyleSheet,
   SafeAreaView,
-  Alert,
   ScrollView,
 } from 'react-native';
+import { showAlert } from '../services/alertService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { changePassword, getUserProfile, updateUserProfile } from '../services/generalService';
 
@@ -54,17 +54,17 @@ export default function EditProfileScreen({ navigation }: any) {
 
     if (hasPasswordChange) {
       if (!currentPassword || !newPassword || !confirmPassword) {
-        Alert.alert('Missing password fields', 'Please fill current password, new password, and confirm password.');
+        showAlert('Missing password fields', 'Please fill current password, new password, and confirm password.');
         return;
       }
 
       if (newPassword !== confirmPassword) {
-        Alert.alert('Password mismatch', 'New password and confirm password must match.');
+        showAlert('Password mismatch', 'New password and confirm password must match.');
         return;
       }
 
       if (newPassword.length < MIN_PASSWORD_LENGTH) {
-        Alert.alert('Weak password', `New password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
+        showAlert('Weak password', `New password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
         return;
       }
     }
@@ -99,7 +99,7 @@ export default function EditProfileScreen({ navigation }: any) {
         throw e;
       }
 
-      Alert.alert('Saved', 'Profile updated successfully');
+      showAlert('Saved', 'Profile updated successfully');
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -112,7 +112,7 @@ export default function EditProfileScreen({ navigation }: any) {
         (error as any)?.response?.data?.error ||
         (error as any)?.response?.data?.message ||
         'Failed to save profile';
-      Alert.alert('Error', message);
+      showAlert('Error', message);
     } finally {
       setSaving(false);
     }
