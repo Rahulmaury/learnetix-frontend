@@ -1,6 +1,6 @@
 buildscript {
     ext {
-        buildToolsVersion = "36.0.0"
+        buildToolsVersion = "35.0.0"
         minSdkVersion = 24
         compileSdkVersion = 36
         targetSdkVersion = 36
@@ -19,3 +19,25 @@ buildscript {
 }
 
 apply plugin: "com.facebook.react.rootproject"
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven {
+            // Fix for 'Could not find org.asyncstorage.shared_storage'
+            url("${rootDir}/../node_modules/@react-native-async-storage/async-storage/android/local_repo")
+        }
+        maven { url 'https://www.jitpack.io' }
+    }
+}
+
+// Gradle 9 strict task validation: ensure generated codegen sources are ready before sources jars run.
+subprojects { subproject ->
+    def releaseSourcesJarTasks = subproject.tasks.matching { it.name == 'releaseSourcesJar' }
+    def codegenTasks = subproject.tasks.matching { it.name == 'generateCodegenArtifactsFromSchema' }
+
+    releaseSourcesJarTasks.configureEach {
+        dependsOn(codegenTasks)
+    }
+}
